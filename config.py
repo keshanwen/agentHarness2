@@ -9,7 +9,8 @@ from dotenv import load_dotenv
 from openai import OpenAI
 
 # 加载.env文件中的环境变量，override=True表示覆盖已有环境变量
-load_dotenv(override=True)
+# 显式指定.env路径为当前脚本所在目录，避免从不同工作目录运行时找不到
+load_dotenv(dotenv_path=Path(__file__).parent / '.env', override=True)
 # 定义默认的最大token数
 DEFAULT_MAX_TOKENS = 8000
 # 从环境变量中获取主要模型的名称
