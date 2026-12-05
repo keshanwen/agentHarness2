@@ -8,3 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Environment variables (keep secrets out of version control)
+.env
+.env.local
+.env.*.local
