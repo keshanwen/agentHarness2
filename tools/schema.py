@@ -17,10 +17,14 @@ def _fn_tool(name: str, description: str, properties: dict, required: list[str])
 
 # 定义一个工具列表，包含一个通过_fn_tool函数生成的工具：bash命令执行
 TOOLS = [
-    _fn_tool(
-        'bash',
-        '执行一条 shell 命令。',
-        {'command': {'type': 'string'}},
-        ['command'],
-    )
+    # 定义 bash 命令行工具，参数为 command（字符串类型）
+    _fn_tool('bash', '执行一条 shell 命令。', {'command': {'type': 'string'}}, ['command']),
+    # 定义读取文件内容的工具，参数为 path（字符串类型）和 limit（整数类型），其中 path 为必需
+    _fn_tool('read_file', '读取文件内容。', {'path': {'type': 'string'}, 'limit': {'type': 'integer'}}, ['path']),
+    # 定义写入文件内容的工具，参数为 path 和 content（都为字符串类型），均为必需
+    _fn_tool('write_file', '将内容写入文件。', {'path': {'type': 'string'}, 'content': {'type': 'string'}}, ['path', 'content']),
+    # 定义编辑文件内容的工具，参数为 path、old_text、new_text（均为字符串类型），都为必需，进行精确替换一次
+    _fn_tool('edit_file', '在文件中精确替换一段文本（仅替换一次）。', {'path': {'type': 'string'}, 'old_text': {'type': 'string'}, 'new_text': {'type': 'string'}}, ['path', 'old_text', 'new_text']),
+    # 定义使用 glob 模式查找文件的工具，参数为 pattern（字符串类型）
+    _fn_tool('glob', '按 glob 模式查找文件。', {'pattern': {'type': 'string'}}, ['pattern']),
 ]
