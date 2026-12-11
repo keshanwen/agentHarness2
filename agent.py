@@ -1,11 +1,7 @@
-
 # 导入json库，用于处理JSON数据
 import json
 # 从config模块导入默认最大token数和主模型
-from config import (
-    DEFAULT_MAX_TOKENS,
-    MODEL_ID
-)
+from config import DEFAULT_MAX_TOKENS, MODEL_ID
 # 从utils模块导入assistant_message_dict函数
 from utils import assistant_message_dict
 # 从llm模块导入call_llm函数
@@ -14,6 +10,9 @@ from llm import call_llm
 from prompt import get_system_prompt
 # 从tools.executor模块导入execute_tool函数
 from tools.executor import execute_tool
+# 从permission模块导入check_permission函数
+from permission import check_permission
+
 
 # 定义agent_loop函数，参数是消息的列表
 def agent_loop(messages: list):
@@ -26,7 +25,7 @@ def agent_loop(messages: list):
         # 获取系统提示词
         system = get_system_prompt()
         # 调用大模型获取回复
-        response = call_llm(system, messages, max_tokens,model)
+        response = call_llm(system, messages, max_tokens, model)
         # 取出回复中的第一个选项
         choice = response.choices[0]
         # 获取助手回复内容
@@ -41,10 +40,28 @@ def agent_loop(messages: list):
             # 获取工具名称
             name = tool_call.function.name
             # 解析工具参数（若为空则用空字典）
-            args = json.loads(tool_call.function.arguments or '{}')
+            args = json.loads(tool_call.function.arguments or "{}")
             # 打印工具名称（蓝色高亮）
-            print(f'\x1b[36m> {name} {json.dumps(args, ensure_ascii=False)}\x1b[0m')  
+            print(f'\x1b[36m> {name} {json.dumps(args, ensure_ascii=False)}\x1b[0m')
+            # 如果没有通过权限检查
+            reason = check_permission(name, args)
+            if reason is not None:
+                # 将权限被拒绝的信息添加到消息历史中
+                messages.append(
+                    {
+                        # 设置消息角色为tool
+                        "role": "tool",
+                        # 关联具体的tool_call的id
+                        "tool_call_id": tool_call.id,
+                        # 消息内容为"权限被拒绝。"
+                        "content": reason + '。',
+                    }
+                )
+                # 跳过本次工具调用，继续下一个
+                continue
             # 执行工具，获取输出结果
-            output = execute_tool(name, args) 
+            output = execute_tool(name, args)
             # 把工具执行结果以特定格式加入消息列表
-            messages.append({'role': 'tool', 'tool_call_id': tool_call.id, 'content': output})
+            messages.append(
+                {"role": "tool", "tool_call_id": tool_call.id, "content": output}
+            )
