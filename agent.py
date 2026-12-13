@@ -12,10 +12,12 @@ from prompt import get_system_prompt
 from tools.executor import execute_tool
 # 从hooks模块导入trigger_hooks函数
 from hooks import trigger_hooks
-
-
+# 定义变量rounds_since_todo，用于记录自上次todo_write调用以来的轮数
+rounds_since_todo = 0
 # 定义agent_loop函数，参数是消息的列表
 def agent_loop(messages: list):
+    # 声明全局变量rounds_since_todo
+    global rounds_since_todo
     # 将最大token数设置为默认值
     max_tokens = DEFAULT_MAX_TOKENS
     # 设置所用模型为主模型
@@ -24,6 +26,14 @@ def agent_loop(messages: list):
     while True:
         # 获取系统提示词
         system = get_system_prompt()
+        # 如果距离上次 todo 写入的轮数大于等于 3 且消息列表不为空
+        if rounds_since_todo >= 3 and messages:
+            # 在消息列表中添加一条用户的提醒，提示助手更新 todo 列表
+            messages.append({'role': 'user', 'content': '<reminder>请更新你的 todo 列表。</reminder>'})
+            print(f'\x1b[33m> 请更新你的 todo 列表。\x1b[0m')
+            # 轮数计数器 rounds_since_todo 复位为 0
+            rounds_since_todo = 0
+
         # 调用大模型获取回复
         response = call_llm(system, messages, max_tokens, model)
         # 取出回复中的第一个选项
@@ -43,6 +53,8 @@ def agent_loop(messages: list):
                 # 继续while循环，重新进入agent_loop流程
                 continue
             return
+        # 轮数计数器 rounds_since_todo 加 1
+        rounds_since_todo += 1
         # 遍历所有工具调用
         for tool_call in assistant.tool_calls:
             # 获取工具名称
@@ -63,6 +75,10 @@ def agent_loop(messages: list):
             output = execute_tool(name, args)
             # 触发'PostToolUse'钩子，进行后置处理
             trigger_hooks('PostToolUse', name, args, output)
+            # 如果工具名称是 todo_write，则重置轮数计数器
+            if name == 'todo_write':
+                # 重置轮数计数器为 0
+                rounds_since_todo = 0
             # 把工具执行结果以特定格式加入消息列表
             messages.append(
                 {"role": "tool", "tool_call_id": tool_call.id, "content": output}
