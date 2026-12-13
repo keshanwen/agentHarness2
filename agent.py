@@ -10,8 +10,8 @@ from llm import call_llm
 from prompt import get_system_prompt
 # 从tools.executor模块导入execute_tool函数
 from tools.executor import execute_tool
-# 从permission模块导入check_permission函数
-from permission import check_permission
+# 从hooks模块导入trigger_hooks函数
+from hooks import trigger_hooks
 
 
 # 定义agent_loop函数，参数是消息的列表
@@ -34,6 +34,14 @@ def agent_loop(messages: list):
         messages.append(assistant_message_dict(assistant))
         # 如果助手没有工具调用，则终止循环
         if not assistant.tool_calls:
+            # 调用trigger_hooks函数，触发名为'Stop'的hook，并传入当前消息列表作为参数，获取返回值force
+            force = trigger_hooks('Stop', messages)
+            # 判断force是否有值（即hook是否返回了信息需要处理）
+            if force:
+                # 如果有值，则将其作为用户角色的消息添加到消息列表
+                messages.append({'role': 'user', 'content': force})
+                # 继续while循环，重新进入agent_loop流程
+                continue
             return
         # 遍历所有工具调用
         for tool_call in assistant.tool_calls:
@@ -43,24 +51,18 @@ def agent_loop(messages: list):
             args = json.loads(tool_call.function.arguments or "{}")
             # 打印工具名称（蓝色高亮）
             print(f'\x1b[36m> {name} {json.dumps(args, ensure_ascii=False)}\x1b[0m')
-            # 如果没有通过权限检查
-            reason = check_permission(name, args)
-            if reason is not None:
-                # 将权限被拒绝的信息添加到消息历史中
-                messages.append(
-                    {
-                        # 设置消息角色为tool
-                        "role": "tool",
-                        # 关联具体的tool_call的id
-                        "tool_call_id": tool_call.id,
-                        # 消息内容为"权限被拒绝。"
-                        "content": reason + '。',
-                    }
-                )
-                # 跳过本次工具调用，继续下一个
+            # 触发'PreToolUse'钩子，判断是否允许工具执行
+            blocked = trigger_hooks('PreToolUse', name, args)
+            # 如果被阻止（blocked有返回值），则进入下面的分支
+            if blocked:
+                # 将阻塞信息以'tool'角色形式加入消息列表
+                messages.append({'role': 'tool', 'tool_call_id': tool_call.id, 'content': str(blocked)})
+                # 跳过本次循环，继续处理下一个工具调用
                 continue
-            # 执行工具，获取输出结果
+            # 执行工具函数，返回输出结果
             output = execute_tool(name, args)
+            # 触发'PostToolUse'钩子，进行后置处理
+            trigger_hooks('PostToolUse', name, args, output)
             # 把工具执行结果以特定格式加入消息列表
             messages.append(
                 {"role": "tool", "tool_call_id": tool_call.id, "content": output}
