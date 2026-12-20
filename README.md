@@ -25,3 +25,8 @@ Harness 层: hook — 扩展点不侵入循环。
 "没有计划的 agent 走哪算哪" — 先列步骤再动手，长任务更不容易漏项。
 
 Harness 层: 规划 — 让 Agent 在动手之前先想清楚。
+
+## 6， Subagent
+"大任务拆小, 每个小任务干净的上下文" — Subagent 用独立 messages[], 不污染主对话。
+
+Harness 层: 子 Agent — 上下文隔离, 注意力不漂移。
