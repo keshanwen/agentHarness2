@@ -26,3 +26,6 @@ client = OpenAI(
     api_key=os.environ['OPENAI_API_KEY'],
     base_url=os.getenv('OPENAI_BASE_URL'),
 )
+
+# 设置技能目录为工作目录下的 skills 目录
+SKILLS_DIR = WORKDIR / 'skills'

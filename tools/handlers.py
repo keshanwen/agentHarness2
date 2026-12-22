@@ -1,11 +1,13 @@
-# 导入os模块，用于与操作系统交互
+# 导入操作系统相关模块
 import os
-# 导入subprocess模块，用于执行子进程
+# 导入子进程处理模块
 import subprocess
-# 从utils模块导入decode_subprocess_output函数，用于解码子进程输出
-from utils import decode_subprocess_output,safe_path
-# 从config模块导入TEXT_ENCODING和WORKDIR，用于指定文本编码和工作目录
+# 从utils模块导入decode_subprocess_output和safe_path函数
+from utils import decode_subprocess_output, safe_path
+# 从config模块导入文本编码配置
 from config import TEXT_ENCODING,WORKDIR
+# 从skills模块导入load_skill函数
+from skills import load_skill
 # 定义run_bash函数，接受一个字符串类型参数command，并返回字符串
 def run_bash(command: str) -> str:
     # 如果当前操作系统是Windows且命令是'date'（忽略前后空白并转为小写）
@@ -112,44 +114,31 @@ def run_glob(pattern: str) -> str:
     except Exception as e:
         return f'错误：{e}'
 
-# 定义全局变量CURRENT_TODOS，用于存储当前的任务列表，类型为list[dict]
 CURRENT_TODOS: list[dict] = []
 
-# 定义run_todo_write函数，参数为todos列表，返回字符串
 def run_todo_write(todos: list) -> str:
-    # 声明使用全局变量CURRENT_TODOS
     global CURRENT_TODOS
-    # 遍历todos列表，获取每个任务及其索引
     for i, t in enumerate(todos):
-        # 如果任务中缺少content或status字段
         if 'content' not in t or 'status' not in t:
-            # 返回错误提示，指出缺少字段的位置
             return f'错误：todos[{i}] 缺少 content 或 status'
-        # 如果任务的status不是允许的三种状态
         if t['status'] not in ('pending', 'in_progress', 'completed'):
-            # 返回错误提示，指出状态无效
             return f"错误：todos[{i}] 的状态无效：{t['status']}"
-    # 校验全部通过后，更新全局任务列表
     CURRENT_TODOS = todos
-    # 初始化显示用的lines列表，第一行为标题，并加黄颜色
     lines = ['\n\x1b[33m## 当前任务\x1b[0m']
-    # 遍历所有当前任务
     for t in CURRENT_TODOS:
-        # 根据任务状态，选择不同的彩色标签
         icon = {'pending': '\x1b[33m等待中\x1b[0m', 'in_progress': '\x1b[36m处理中\x1b[0m', 'completed': '\x1b[32m已完成\x1b[0m'}[t['status']]
-        # 将格式化后的任务内容和标签加入lines
         lines.append(f"  [{icon}] {t['content']}")
-    # 将所有内容组合成字符串打印到标准输出
     print('\n'.join(lines))
-    # 返回已更新任务数的字符串提示
     return f'已更新 {len(CURRENT_TODOS)} 个任务'
+
 
 # 定义TOOL_HANDLERS字典，映射工具名到各自处理函数
 TOOL_HANDLERS = {
-    'bash': run_bash,
-    'read_file': run_read,
-    'write_file': run_write,
-    'edit_file': run_edit,
-    'glob': run_glob,
-    'todo_write': run_todo_write,
+    'bash': run_bash,#执行shell命令
+    'read_file': run_read,#读取文件内容
+    'write_file': run_write,#写入文件内容
+    'edit_file': run_edit,#编辑文件内容
+    'glob': run_glob,#通配符路径匹配
+    'todo_write': run_todo_write,#创建并管理当前编码会话的任务列表
+   'load_skill': load_skill,#按名称加载技能的完整内容
 }

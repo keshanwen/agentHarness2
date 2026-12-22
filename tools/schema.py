@@ -27,11 +27,12 @@ BASE_TOOLS = [
     _fn_tool('edit_file', '在文件中精确替换一段文本（仅替换一次）。', {'path': {'type': 'string'}, 'old_text': {'type': 'string'}, 'new_text': {'type': 'string'}}, ['path', 'old_text', 'new_text']),
     # 定义使用 glob 模式查找文件的工具，参数为 pattern（字符串类型）
     _fn_tool('glob', '按 glob 模式查找文件。', {'pattern': {'type': 'string'}}, ['pattern']),
+   
 ]
-
 TOOLS = [
-   *BASE_TOOLS,
+    *BASE_TOOLS,
      # 定义创建并管理当前编码会话的任务列表的工具，参数为 todos（数组类型，每个元素为对象，包含 content 和 status 字段）
-   _fn_tool('todo_write', '创建并管理当前编码会话的任务列表。', {'todos': {'type': 'array', 'items': {'type': 'object', 'properties': {'content': {'type': 'string'}, 'status': {'type': 'string', 'enum': ['pending', 'in_progress', 'completed']}}, 'required': ['content', 'status']}}}, ['todos']),
-   _fn_tool('spawn_subagent', '启动子 Agent 处理复杂子任务。仅返回最终结论。', {'description': {'type': 'string'}}, ['description']),
+    _fn_tool('todo_write', '创建并管理当前编码会话的任务列表。', {'todos': {'type': 'array', 'items': {'type': 'object', 'properties': {'content': {'type': 'string'}, 'status': {'type': 'string', 'enum': ['pending', 'in_progress', 'completed']}}, 'required': ['content', 'status']}}}, ['todos']),
+    _fn_tool('spawn_subagent', '启动子 Agent 处理复杂子任务。仅返回最终结论。', {'description': {'type': 'string'}}, ['description']),
+   _fn_tool('load_skill', '按名称加载技能的完整内容。', {'name': {'type': 'string'}}, ['name']),
 ]

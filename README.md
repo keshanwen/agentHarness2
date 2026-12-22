@@ -32,3 +32,8 @@ Harness 层: 规划 — 让 Agent 在动手之前先想清楚。
 Harness 层: 子 Agent — 上下文隔离, 注意力不漂移。
 
 这个时候的子agent，只是开启了一个全新的上下文，并不能代表可以同时工作，代码执行方式依然是同步的执行的，一个子agent执行完成之后，才能开始下一个子agent。
+
+## 7，技能加载
+"用到时再加载, 别全塞 prompt 里" — 通过 tool_result 注入, 不塞 system prompt。
+
+Harness 层: 知识 — 按需加载, 不堆满上下文。
